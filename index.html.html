@@ -1,0 +1,1511 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MyClaude Storage</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ── THEMES ── */
+[data-theme="dark"]{
+  --bg:#080b14;--surface:#0d1120;--surface2:#121828;--surface3:#1a2235;
+  --border:#1e2d45;--border2:#263652;--accent:#4f9eff;--accent-glow:rgba(79,158,255,.18);
+  --accent2:#a78bfa;--accent3:#34d399;--accent4:#fb923c;--text:#e2eaff;
+  --text-dim:#6b7fa3;--text-dimmer:#2e3d5c;--folder:#fbbf24;--danger:#f43f5e;
+  --private:#a78bfa;--archive:#fb923c;
+}
+[data-theme="light"]{
+  --bg:#f0f4ff;--surface:#ffffff;--surface2:#f5f7ff;--surface3:#eaeeff;
+  --border:#d0d9f0;--border2:#b8c5e0;--accent:#2563eb;--accent-glow:rgba(37,99,235,.12);
+  --accent2:#7c3aed;--accent3:#059669;--accent4:#d97706;--text:#1e293b;
+  --text-dim:#4b5e7a;--text-dimmer:#94a3b8;--folder:#d97706;--danger:#dc2626;
+  --private:#7c3aed;--archive:#d97706;
+}
+[data-theme="midnight"]{
+  --bg:#000308;--surface:#050810;--surface2:#080d18;--surface3:#0d1525;
+  --border:#111e35;--border2:#172845;--accent:#00d4ff;--accent-glow:rgba(0,212,255,.15);
+  --accent2:#bf00ff;--accent3:#00ff88;--accent4:#ff8800;--text:#cce8ff;
+  --text-dim:#4a7a99;--text-dimmer:#1a3050;--folder:#ffaa00;--danger:#ff3355;
+  --private:#bf00ff;--archive:#ff8800;
+}
+[data-theme="solarized"]{
+  --bg:#002b36;--surface:#073642;--surface2:#083e4a;--surface3:#0d4855;
+  --border:#164e5e;--border2:#1d5f70;--accent:#268bd2;--accent-glow:rgba(38,139,210,.15);
+  --accent2:#d33682;--accent3:#2aa198;--accent4:#cb4b16;--text:#839496;
+  --text-dim:#586e75;--text-dimmer:#2a444f;--folder:#b58900;--danger:#dc322f;
+  --private:#d33682;--archive:#cb4b16;
+}
+[data-theme="mocha"]{
+  --bg:#1e1e2e;--surface:#181825;--surface2:#1e1e2e;--surface3:#313244;
+  --border:#313244;--border2:#45475a;--accent:#89b4fa;--accent-glow:rgba(137,180,250,.15);
+  --accent2:#cba6f7;--accent3:#a6e3a1;--accent4:#fab387;--text:#cdd6f4;
+  --text-dim:#6c7086;--text-dimmer:#45475a;--folder:#f9e2af;--danger:#f38ba8;
+  --private:#cba6f7;--archive:#fab387;
+}
+
+:root{--radius:10px;--radius-sm:6px;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;height:100vh;overflow:hidden;display:flex;flex-direction:column;transition:background .2s,color .2s;}
+
+/* ── APP LOCK ── */
+#lock-screen{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:24px;background-image:radial-gradient(ellipse at 50% 0%,rgba(79,158,255,.12) 0%,transparent 60%);}
+.lock-box{background:var(--surface);border:1px solid var(--border2);border-radius:18px;padding:40px;width:380px;max-width:95vw;text-align:center;box-shadow:0 0 60px rgba(79,158,255,.08);}
+.lock-logo{font-size:28px;font-weight:800;color:var(--accent);margin-bottom:4px;letter-spacing:-1px;background:linear-gradient(135deg,#4f9eff,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.lock-sub{font-size:12px;color:var(--text-dim);margin-bottom:28px;font-family:'IBM Plex Mono',monospace;}
+.lock-id-badge{display:inline-block;padding:4px 12px;background:var(--surface3);border:1px solid var(--border2);border-radius:20px;font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--text-dim);margin-bottom:20px;}
+.lock-input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);padding:12px 16px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:15px;outline:none;text-align:center;letter-spacing:4px;transition:border-color .2s;margin-bottom:6px;}
+.lock-input:focus{border-color:var(--accent);}
+.lock-err{font-size:12px;color:var(--danger);height:18px;margin-bottom:10px;}
+.lock-btn{width:100%;padding:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));border:none;border-radius:var(--radius);color:#fff;font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;font-weight:700;cursor:pointer;transition:opacity .15s;}
+.lock-btn:hover{opacity:.9;}
+
+/* ── TOP BAR ── */
+.topbar{display:flex;align-items:center;gap:12px;padding:0 18px;height:54px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0;background-image:linear-gradient(90deg,rgba(79,158,255,.04) 0%,transparent 50%);}
+.logo-area{display:flex;align-items:center;gap:10px;flex-shrink:0;}
+.profile-pic-btn{width:34px;height:34px;border-radius:50%;overflow:hidden;cursor:pointer;border:2px solid var(--border2);background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:16px;transition:border-color .2s;flex-shrink:0;}
+.profile-pic-btn:hover{border-color:var(--accent);}
+.profile-pic-btn img{width:100%;height:100%;object-fit:cover;}
+.logo{font-size:16px;font-weight:800;letter-spacing:-.5px;white-space:nowrap;}
+.logo .mc{background:linear-gradient(135deg,#4f9eff,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.logo .st{color:var(--text-dim);font-weight:500;}
+.breadcrumb{display:flex;align-items:center;gap:4px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-dim);flex:1;overflow:hidden;min-width:0;}
+.crumb{cursor:pointer;color:var(--text-dim);transition:color .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.crumb:hover{color:var(--accent);}
+.crumb.active{color:var(--text);}
+.crumb-sep{color:var(--text-dimmer);}
+.topbar-right{display:flex;gap:8px;align-items:center;flex-shrink:0;}
+.btn{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:var(--radius-sm);border:1px solid var(--border2);background:var(--surface2);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.btn:hover{border-color:var(--accent);color:var(--accent);background:var(--surface3);}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);}
+.btn.primary:hover{opacity:.85;}
+.btn.success{background:var(--accent3);color:#000;border-color:var(--accent3);font-weight:700;}
+.btn.success:hover{opacity:.85;}
+.btn.danger{border-color:var(--danger);color:var(--danger);}
+.btn.danger:hover{background:var(--danger);color:#fff;}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--text-dim);}
+.btn.ghost:hover{border-color:var(--border2);color:var(--text);background:var(--surface2);}
+
+/* ── MAIN ── */
+.main{display:flex;flex:1;overflow:hidden;}
+
+/* ── SIDEBAR ── */
+.sidebar{width:210px;flex-shrink:0;border-right:1px solid var(--border);background:var(--surface);padding:10px 0;overflow-y:auto;transition:width .2s;}
+.sidebar-section{padding:8px 16px 3px;font-size:9px;font-weight:700;color:var(--text-dimmer);text-transform:uppercase;letter-spacing:1.2px;}
+.sidebar-item{display:flex;align-items:center;gap:9px;padding:7px 16px;cursor:pointer;font-size:12px;font-weight:600;color:var(--text-dim);transition:all .12s;border-left:2px solid transparent;}
+.sidebar-item:hover{color:var(--text);background:var(--surface2);}
+.sidebar-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(79,158,255,.07);}
+.sidebar-item .badge{margin-left:auto;padding:1px 6px;border-radius:10px;font-size:9px;font-family:'IBM Plex Mono',monospace;background:var(--surface3);color:var(--text-dim);}
+.sidebar-divider{height:1px;background:var(--border);margin:8px 12px;}
+.storage-widget{padding:10px 16px;}
+.storage-label{display:flex;justify-content:space-between;font-size:10px;color:var(--text-dim);margin-bottom:5px;}
+.storage-bar{background:var(--bg);border-radius:4px;height:3px;overflow:hidden;}
+.storage-fill{background:linear-gradient(90deg,var(--accent),var(--accent2));height:100%;width:0%;transition:width .4s;}
+
+/* ── SUB-TABS ── */
+.subtabs{display:flex;gap:0;border-bottom:1px solid var(--border);padding:0 20px;background:var(--surface);flex-shrink:0;}
+.subtab{padding:9px 16px;font-size:12px;font-weight:600;color:var(--text-dim);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;white-space:nowrap;}
+.subtab:hover{color:var(--text);}
+.subtab.active{color:var(--accent);border-bottom-color:var(--accent);}
+.subtab.archive-tab.active{color:var(--archive);border-bottom-color:var(--archive);}
+.subtab.private-tab.active{color:var(--private);border-bottom-color:var(--private);}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:14px;}
+.toolbar{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 12px;flex:1;min-width:160px;max-width:280px;}
+.search-box input{background:none;border:none;outline:none;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:11px;width:100%;}
+.search-box input::placeholder{color:var(--text-dimmer);}
+.sort-select{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:6px 10px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;cursor:pointer;outline:none;}
+.sort-select:focus{border-color:var(--accent);}
+.view-btns{display:flex;border:1px solid var(--border);border-radius:var(--radius-sm);overflow:hidden;}
+.view-btn{padding:6px 10px;background:var(--surface);border:none;color:var(--text-dim);cursor:pointer;transition:all .12s;}
+.view-btn.active{background:var(--surface3);color:var(--accent);}
+.view-btn:hover{color:var(--text);}
+.sel-info{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);margin-left:auto;}
+
+/* ── FILES GRID ── */
+.files-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;}
+.file-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 10px 10px;cursor:pointer;transition:all .15s;text-align:center;position:relative;user-select:none;}
+.file-item:hover{background:var(--surface2);border-color:var(--border2);transform:translateY(-1px);box-shadow:0 4px 20px rgba(0,0,0,.4);}
+.file-item.selected{border-color:var(--accent);background:var(--accent-glow);}
+.file-item.folder:hover{border-color:var(--folder);}
+.file-item.folder.selected{border-color:var(--folder);background:rgba(251,191,36,.08);}
+.file-item.dragging{opacity:.4;transform:scale(.95);}
+.file-item.drag-target{border-color:var(--accent3);background:rgba(52,211,153,.1);}
+.file-icon{font-size:34px;margin-bottom:8px;display:block;line-height:1;}
+.file-name{font-size:11px;font-weight:600;color:var(--text);word-break:break-all;line-height:1.4;max-height:2.8em;overflow:hidden;}
+.file-meta{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-dimmer);margin-top:4px;}
+.file-check{position:absolute;top:6px;right:6px;width:15px;height:15px;border-radius:4px;border:1px solid var(--border2);background:var(--bg);display:none;align-items:center;justify-content:center;font-size:9px;color:var(--accent);}
+.file-item.selected .file-check,.file-item:hover .file-check{display:flex;}
+.file-drag-badge{position:absolute;top:-6px;left:-6px;background:var(--accent);color:#fff;border-radius:50%;width:18px;height:18px;font-size:9px;font-weight:700;display:none;align-items:center;justify-content:center;}
+
+/* ── LIST VIEW ── */
+.files-list{display:flex;flex-direction:column;gap:2px;}
+.list-header{display:grid;grid-template-columns:26px 1fr 90px 150px 80px 70px;gap:8px;padding:5px 12px;font-size:9px;font-weight:700;color:var(--text-dimmer);text-transform:uppercase;letter-spacing:.8px;border-bottom:1px solid var(--border);}
+.list-header span{cursor:pointer;transition:color .12s;}
+.list-header span:hover{color:var(--accent);}
+.list-item{display:grid;grid-template-columns:26px 1fr 90px 150px 80px 70px;gap:8px;padding:7px 12px;border-radius:var(--radius-sm);cursor:pointer;transition:all .12s;user-select:none;border:1px solid transparent;align-items:center;}
+.list-item:hover{background:var(--surface2);}
+.list-item.selected{background:var(--accent-glow);border-color:rgba(79,158,255,.2);}
+.list-icon{font-size:16px;}
+.list-name{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.list-type{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);}
+.list-date{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);}
+.list-size{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);text-align:right;}
+.list-actions{display:flex;gap:4px;justify-content:flex-end;}
+.list-action-btn{padding:2px 6px;border-radius:4px;border:1px solid var(--border);background:transparent;color:var(--text-dim);cursor:pointer;font-size:10px;transition:all .12s;}
+.list-action-btn:hover{border-color:var(--accent);color:var(--accent);}
+
+/* ── CONTEXT MENU ── */
+.ctx-menu{position:fixed;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:5px;z-index:5000;min-width:200px;box-shadow:0 12px 40px rgba(0,0,0,.6);animation:fadeUp .12s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px) scale(.97)}to{opacity:1;transform:none}}
+.ctx-item{display:flex;align-items:center;gap:9px;padding:7px 12px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:500;color:var(--text-dim);transition:all .1s;}
+.ctx-item:hover{background:var(--surface3);color:var(--text);}
+.ctx-item.danger:hover{background:rgba(244,63,94,.1);color:var(--danger);}
+.ctx-sep{height:1px;background:var(--border);margin:3px 0;}
+.ctx-kbd{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-dimmer);}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:4000;display:flex;align-items:center;justify-content:center;animation:fadeIn .15s ease;}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:28px;width:460px;max-width:96vw;box-shadow:0 30px 70px rgba(0,0,0,.7);}
+.modal h3{font-size:17px;font-weight:700;margin-bottom:18px;}
+.modal label{display:block;font-size:11px;font-weight:700;color:var(--text-dim);margin-bottom:5px;text-transform:uppercase;letter-spacing:.5px;}
+.modal input,.modal textarea,.modal select{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:9px 12px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:12px;outline:none;transition:border-color .15s;resize:vertical;}
+.modal input:focus,.modal textarea:focus{border-color:var(--accent);}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;}
+.modal-group{margin-bottom:14px;}
+.modal-hint{font-size:10px;color:var(--text-dimmer);margin-top:4px;font-family:'IBM Plex Mono',monospace;}
+
+/* ── UPLOAD ZONE ── */
+.upload-zone{border:2px dashed var(--border2);border-radius:var(--radius);padding:30px;text-align:center;cursor:pointer;transition:all .2s;}
+.upload-zone:hover,.upload-zone.drag-over{border-color:var(--accent);background:var(--accent-glow);}
+.upload-zone .uz-icon{font-size:32px;margin-bottom:10px;}
+.upload-zone p{font-size:13px;color:var(--text-dim);}
+.upload-zone .uz-sub{font-size:10px;color:var(--text-dimmer);margin-top:4px;font-family:'IBM Plex Mono',monospace;}
+.upload-list{max-height:150px;overflow-y:auto;margin-top:12px;display:flex;flex-direction:column;gap:4px;}
+.upload-item{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bg);border-radius:6px;font-size:11px;}
+.upload-item .ui-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.upload-item .ui-size{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--text-dim);}
+.upload-item .ui-rm{cursor:pointer;color:var(--danger);font-size:12px;}
+
+/* ── FILE VIEWER ── */
+.viewer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:6000;display:flex;align-items:center;justify-content:center;animation:fadeIn .15s ease;}
+.viewer{background:var(--surface);border:1px solid var(--border2);border-radius:14px;width:820px;max-width:96vw;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 40px 100px rgba(0,0,0,.8);overflow:hidden;resize:both;}
+.viewer-header{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--border);background:var(--surface2);flex-shrink:0;cursor:move;}
+.viewer-title{font-size:13px;font-weight:700;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.viewer-body{flex:1;overflow-y:auto;padding:20px;}
+.viewer-body pre{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--text);white-space:pre-wrap;word-break:break-word;line-height:1.8;}
+.viewer-body .img-wrap{display:flex;justify-content:center;}
+.viewer-body img{max-width:100%;border-radius:8px;}
+.viewer-body video,.viewer-body audio{max-width:100%;border-radius:8px;width:100%;}
+.viewer-footer{padding:10px 20px;border-top:1px solid var(--border);font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--text-dim);display:flex;justify-content:space-between;flex-shrink:0;}
+
+/* ── HTML WEB VIEWER ── */
+.html-viewer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:7000;display:flex;flex-direction:column;animation:fadeIn .15s ease;}
+.html-viewer-bar{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;}
+.html-viewer-title{font-size:13px;font-weight:700;flex:1;font-family:'IBM Plex Mono',monospace;color:var(--accent);}
+.html-viewer-bar .url-bar{flex:2;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--text-dim);}
+.html-viewer-frame{flex:1;border:none;background:#fff;}
+
+/* ── SETTINGS PANEL ── */
+.settings-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:8000;display:flex;align-items:flex-end;justify-content:flex-end;}
+.settings-panel{background:var(--surface);border-left:1px solid var(--border2);width:320px;height:100%;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:20px;animation:slideRight .2s ease;}
+@keyframes slideRight{from{transform:translateX(100%)}to{transform:none}}
+.settings-panel h2{font-size:16px;font-weight:800;display:flex;align-items:center;gap:8px;}
+.settings-section-title{font-size:10px;font-weight:700;color:var(--text-dimmer);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:8px;}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);}
+.settings-label{font-size:12px;font-weight:600;color:var(--text-dim);}
+.settings-desc{font-size:10px;color:var(--text-dimmer);margin-top:2px;font-family:'IBM Plex Mono',monospace;}
+/* Theme grid */
+.theme-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;}
+.theme-btn{padding:10px;border-radius:8px;border:2px solid var(--border);cursor:pointer;font-size:11px;font-weight:700;text-align:center;transition:all .15s;display:flex;flex-direction:column;align-items:center;gap:4px;}
+.theme-btn:hover{border-color:var(--accent);}
+.theme-btn.active{border-color:var(--accent);background:var(--accent-glow);}
+.theme-swatch{width:28px;height:14px;border-radius:4px;}
+/* Toggle switch */
+.toggle{position:relative;width:38px;height:20px;flex-shrink:0;}
+.toggle input{display:none;}
+.toggle-slider{position:absolute;inset:0;background:var(--surface3);border-radius:20px;cursor:pointer;transition:.2s;}
+.toggle-slider:before{content:'';position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;left:3px;top:3px;transition:.2s;}
+.toggle input:checked+.toggle-slider{background:var(--accent);}
+.toggle input:checked+.toggle-slider:before{transform:translateX(18px);}
+/* Range slider */
+.range-slider{width:100%;accent-color:var(--accent);}
+/* Password change */
+.pwd-row{display:flex;gap:6px;}
+.pwd-input-sm{flex:1;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 10px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:11px;outline:none;}
+.pwd-input-sm:focus{border-color:var(--accent);}
+
+/* ── PROFILE MODAL ── */
+.profile-pic-area{display:flex;flex-direction:column;align-items:center;gap:12px;margin-bottom:20px;}
+.profile-preview{width:90px;height:90px;border-radius:50%;overflow:hidden;border:3px solid var(--border2);background:var(--surface3);display:flex;align-items:center;justify-content:center;font-size:36px;}
+.profile-preview img{width:100%;height:100%;object-fit:cover;}
+
+/* ── EMPTY STATE ── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:60px 20px;color:var(--text-dimmer);text-align:center;flex:1;}
+.empty .big-icon{font-size:50px;opacity:.35;}
+.empty p{font-size:14px;color:var(--text-dim);}
+.empty .hint{font-size:11px;font-family:'IBM Plex Mono',monospace;}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px;}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:20px;right:20px;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:10px 18px;font-size:12px;font-weight:600;box-shadow:0 8px 30px rgba(0,0,0,.5);z-index:9998;animation:slideUp .2s ease;display:flex;align-items:center;gap:8px;}
+@keyframes slideUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.toast.success{border-left:3px solid var(--accent3);}
+.toast.error{border-left:3px solid var(--danger);}
+.toast.info{border-left:3px solid var(--accent);}
+
+/* ── PRIVATE LOCK ── */
+.private-lock{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:60px 20px;flex:1;}
+.private-lock h3{font-size:18px;font-weight:700;}
+.private-lock p{font-size:13px;color:var(--text-dim);text-align:center;}
+.private-lock input{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px 16px;color:var(--text);font-family:'IBM Plex Mono',monospace;font-size:16px;outline:none;text-align:center;letter-spacing:4px;width:200px;transition:border-color .2s;}
+.private-lock input:focus{border-color:var(--private);}
+.private-lock .err{font-size:11px;color:var(--danger);height:16px;}
+
+/* ── SHORTCUTS HELP ── */
+.shortcuts-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;}
+.sc-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;padding:5px 0;border-bottom:1px solid var(--border);}
+.sc-key{font-family:'IBM Plex Mono',monospace;font-size:10px;background:var(--surface3);border:1px solid var(--border2);border-radius:4px;padding:2px 7px;color:var(--accent);}
+
+/* ── DRAG GHOST ── */
+#drag-ghost{position:fixed;pointer-events:none;z-index:9999;background:var(--surface2);border:1px solid var(--accent);border-radius:8px;padding:8px 14px;font-size:12px;font-weight:700;color:var(--accent);box-shadow:0 8px 30px rgba(0,0,0,.5);display:none;}
+
+/* ── FONT SIZE SCALE ── */
+body.font-sm{font-size:13px;}
+body.font-md{font-size:14px;}
+body.font-lg{font-size:16px;}
+
+/* ── COMPACT MODE ── */
+body.compact .file-item{padding:10px 8px 8px;}
+body.compact .file-icon{font-size:26px;}
+body.compact .sidebar-item{padding:5px 16px;}
+
+/* ── FOCUS INDICATOR ── */
+*:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+</style>
+</head>
+<body data-theme="dark">
+
+<!-- DRAG GHOST -->
+<div id="drag-ghost">📄 Moving...</div>
+
+<!-- APP LOCK -->
+<div id="lock-screen">
+  <div class="lock-box">
+    <div class="lock-logo">MyClaude Storage</div>
+    <div class="lock-sub">Personal File Manager v2.0</div>
+    <div class="lock-id-badge">🔐 Claude Storage</div>
+    <p style="font-size:12px;color:var(--text-dim);margin-bottom:14px;">Password daalen app kholne ke liye</p>
+    <input class="lock-input" type="password" id="lock-pwd" placeholder="••••" maxlength="10" onkeydown="if(event.key==='Enter')tryUnlock()">
+    <div class="lock-err" id="lock-err"></div>
+    <button class="lock-btn" onclick="tryUnlock()">Open Storage →</button>
+    <p style="font-size:10px;color:var(--text-dimmer);margin-top:16px;font-family:'IBM Plex Mono',monospace;">App ID: Claude Storage</p>
+  </div>
+</div>
+
+<!-- TOP BAR -->
+<div class="topbar" id="main-app" style="display:none;">
+  <div class="logo-area">
+    <div class="profile-pic-btn" onclick="openProfileModal()" id="profile-btn" title="Profile (Alt+P)">👤</div>
+    <div class="logo"><span class="mc">MyClaude</span> <span class="st">Storage</span></div>
+  </div>
+  <div class="breadcrumb" id="breadcrumb"></div>
+  <div class="topbar-right">
+    <button class="btn" onclick="openUploadModal()" title="Upload (Alt+N)">⬆ Upload</button>
+    <button class="btn" onclick="openNewFolderModal()" title="New Folder (Ctrl+Shift+N)">📁 New Folder</button>
+    <button class="btn primary" onclick="openNewFileModal()" title="New File (Alt+F)">＋ New File</button>
+    <button class="btn ghost" onclick="showBackupMenu()" title="Backup (Alt+B)">💾</button>
+    <button class="btn ghost" onclick="showShortcuts()" title="Shortcuts (Alt+K)">⌨</button>
+    <button class="btn ghost" onclick="openSettings()" title="Settings (Alt+S)">⚙️</button>
+  </div>
+</div>
+
+<!-- MAIN HIDDEN until unlocked -->
+<div id="app-body" style="display:none;flex:1;flex-direction:column;overflow:hidden;">
+  <!-- SUB TABS -->
+  <div class="subtabs" id="subtabs-bar" style="display:none;">
+    <div class="subtab active" id="tab-main" onclick="switchSubTab('main')">📂 All Files</div>
+    <div class="subtab archive-tab" id="tab-archive" onclick="switchSubTab('archive')">📦 Archive</div>
+    <div class="subtab private-tab" id="tab-private" onclick="switchSubTab('private')">🔒 Private Folder</div>
+  </div>
+
+  <div class="main">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-section">Files</div>
+      <div class="sidebar-item active" id="nav-all" onclick="setSection('all')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        All Files <span class="badge" id="badge-all">0</span>
+      </div>
+      <div class="sidebar-item" id="nav-folders" onclick="setSection('folders')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+        Folders
+      </div>
+      <div class="sidebar-item" id="nav-images" onclick="setSection('images')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        Images
+      </div>
+      <div class="sidebar-item" id="nav-docs" onclick="setSection('docs')">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Documents
+      </div>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section">Storage Info</div>
+      <div class="storage-widget">
+        <div class="storage-label">
+          <span id="st-files">0 files</span>
+          <span id="st-size">0 KB</span>
+        </div>
+        <div class="storage-bar"><div class="storage-fill" id="st-bar"></div></div>
+        <div style="font-size:9px;color:var(--text-dimmer);margin-top:4px;font-family:'IBM Plex Mono',monospace;" id="st-folders">0 folders</div>
+      </div>
+      <div class="sidebar-divider"></div>
+      <div class="sidebar-section">Quick Actions</div>
+      <div class="sidebar-item" onclick="openSettings()">⚙️ Settings</div>
+      <div class="sidebar-item" onclick="showBackupMenu()">💾 Backup</div>
+      <div class="sidebar-item" onclick="showShortcuts()">⌨ Shortcuts</div>
+    </div>
+
+    <!-- CONTENT PANEL -->
+    <div style="flex:1;overflow:hidden;display:flex;flex-direction:column;">
+      <!-- PRIVATE LOCK PANEL -->
+      <div id="private-lock-panel" style="display:none;flex:1;">
+        <div class="private-lock">
+          <div style="font-size:48px;">🔒</div>
+          <h3>Private Folder</h3>
+          <p>Is folder ko access karne ke liye<br>password daalen</p>
+          <input type="password" id="priv-pwd-input" placeholder="••••••" maxlength="10" onkeydown="if(event.key==='Enter')tryPrivate()">
+          <div class="private-lock err" id="priv-err" style="font-size:11px;color:var(--danger);height:16px;"></div>
+          <button class="btn primary" onclick="tryPrivate()">Unlock 🔓</button>
+        </div>
+      </div>
+
+      <!-- FILE CONTENT -->
+      <div id="file-content-area" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+        <div class="content" id="content-area" oncontextmenu="showCtxMenu(event,null)">
+          <div class="toolbar">
+            <div class="search-box">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="search-input" placeholder="Search files... (Ctrl+F)" oninput="renderFiles()">
+            </div>
+            <select class="sort-select" id="sort-select" onchange="renderFiles()">
+              <option value="name-asc">Name A→Z</option>
+              <option value="name-desc">Name Z→A</option>
+              <option value="date-desc">Date (Newest)</option>
+              <option value="date-asc">Date (Oldest)</option>
+              <option value="type">Type</option>
+            </select>
+            <div class="view-btns">
+              <button class="view-btn active" id="grid-btn" onclick="setView('grid')" title="Grid (Alt+G)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+              </button>
+              <button class="view-btn" id="list-btn" onclick="setView('list')" title="List (Alt+L)">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+              </button>
+            </div>
+            <div class="sel-info" id="sel-info"></div>
+          </div>
+          <div id="files-container" style="flex:1;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONTEXT MENU -->
+<div class="ctx-menu" id="ctx-menu" style="display:none;"></div>
+
+<!-- MODALS -->
+<div id="modal-overlay" style="display:none;"></div>
+<div id="viewer-overlay" style="display:none;"></div>
+
+<!-- HTML VIEWER (Web Open) -->
+<div id="html-viewer-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:7000;flex-direction:column;animation:fadeIn .15s ease;">
+  <div class="html-viewer-bar">
+    <span style="font-size:16px;">🌐</span>
+    <span class="html-viewer-title" id="html-viewer-title">—</span>
+    <span class="url-bar" id="html-url-bar">blob://...</span>
+    <button class="btn ghost" onclick="document.getElementById('html-viewer-overlay').style.display='none';URL.revokeObjectURL(currentBlobUrl);" style="padding:4px 10px;font-size:11px;">✕ Close</button>
+  </div>
+  <iframe class="html-viewer-frame" id="html-iframe" sandbox="allow-scripts allow-same-origin" title="HTML Preview"></iframe>
+</div>
+
+<!-- SETTINGS PANEL -->
+<div id="settings-overlay" style="display:none;" onclick="e=>closeSettings(e)">
+  <div class="settings-panel" id="settings-panel">
+    <h2>⚙️ Settings</h2>
+
+    <!-- APPEARANCE -->
+    <div>
+      <div class="settings-section-title">🎨 Appearance — Theme</div>
+      <div class="theme-grid" id="theme-grid"></div>
+    </div>
+
+    <div>
+      <div class="settings-section-title">Font Size</div>
+      <div class="settings-row">
+        <div><div class="settings-label">Text Size</div><div class="settings-desc">Interface ka font size</div></div>
+        <select class="sort-select" id="font-size-sel" onchange="applyFontSize(this.value)" style="width:auto;">
+          <option value="sm">Small</option>
+          <option value="md" selected>Medium</option>
+          <option value="lg">Large</option>
+        </select>
+      </div>
+    </div>
+
+    <div>
+      <div class="settings-section-title">Layout</div>
+      <div class="settings-row">
+        <div><div class="settings-label">Compact Mode</div><div class="settings-desc">Items ko chhota karein</div></div>
+        <label class="toggle"><input type="checkbox" id="compact-toggle" onchange="applyCompact(this.checked)"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Show Hidden Files</div><div class="settings-desc">Dot files dikhayein</div></div>
+        <label class="toggle"><input type="checkbox" id="hidden-toggle" onchange="prefs.showHidden=this.checked;savePrefs();renderFiles()"><span class="toggle-slider"></span></label>
+      </div>
+    </div>
+
+    <!-- SECURITY -->
+    <div>
+      <div class="settings-section-title">🔒 Security</div>
+      <div class="settings-row">
+        <div><div class="settings-label">App Password</div><div class="settings-desc">Main unlock password</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
+        <input class="pwd-input-sm" type="password" id="new-app-pwd" placeholder="Naya password...">
+        <input class="pwd-input-sm" type="password" id="new-app-pwd2" placeholder="Confirm password...">
+        <button class="btn primary" onclick="changeAppPass()" style="font-size:11px;justify-content:center;">Change App Password</button>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Private Folder Password</div><div class="settings-desc">Private tab ka password</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;">
+        <input class="pwd-input-sm" type="password" id="new-priv-pwd" placeholder="Naya password...">
+        <input class="pwd-input-sm" type="password" id="new-priv-pwd2" placeholder="Confirm...">
+        <button class="btn" onclick="changePrivPass()" style="font-size:11px;justify-content:center;">Change Private Password</button>
+      </div>
+    </div>
+
+    <!-- BEHAVIOR -->
+    <div>
+      <div class="settings-section-title">⚡ Behavior</div>
+      <div class="settings-row">
+        <div><div class="settings-label">Single Click Opens</div><div class="settings-desc">Click pe hi file khulegi</div></div>
+        <label class="toggle"><input type="checkbox" id="singleclick-toggle" onchange="prefs.singleClick=this.checked;savePrefs()"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Confirm on Delete</div><div class="settings-desc">Delete se pehle confirm</div></div>
+        <label class="toggle"><input type="checkbox" id="confirm-del-toggle" checked onchange="prefs.confirmDelete=this.checked;savePrefs()"><span class="toggle-slider"></span></label>
+      </div>
+      <div class="settings-row">
+        <div><div class="settings-label">Toast Notifications</div><div class="settings-desc">Pop-up messages dikhayein</div></div>
+        <label class="toggle"><input type="checkbox" id="toast-toggle" checked onchange="prefs.toasts=this.checked;savePrefs()"><span class="toggle-slider"></span></label>
+      </div>
+    </div>
+
+    <!-- DATA -->
+    <div>
+      <div class="settings-section-title">💾 Data</div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn success" onclick="exportBackup();closeSettings();" style="justify-content:center;">⬇ Backup Download</button>
+        <button class="btn danger" onclick="confirmClearAll()" style="justify-content:center;">🗑 Saara Data Delete Karein</button>
+      </div>
+    </div>
+
+    <div style="margin-top:auto;padding-top:16px;border-top:1px solid var(--border);font-size:10px;color:var(--text-dimmer);font-family:'IBM Plex Mono',monospace;">MyClaude Storage v2.0 · Made with ❤️</div>
+  </div>
+</div>
+
+<!-- HIDDEN FILE INPUTS -->
+<input type="file" id="file-upload-input" multiple style="display:none;" accept="*/*">
+<input type="file" id="profile-upload-input" accept="image/*" style="display:none;" onchange="handleProfileUpload(event)">
+
+<script>
+// ═══════════════════════════════════════════════
+// CONSTANTS & STATE
+// ═══════════════════════════════════════════════
+let APP_PASS = localStorage.getItem('mcs_app_pass') || '5494';
+let PRIVATE_PASS = localStorage.getItem('mcs_priv_pass') || '74341';
+const LS_FS = 'mcs_fs_v2';
+const LS_PROFILE = 'mcs_profile';
+const LS_PREFS = 'mcs_prefs_v2';
+
+let fs = loadFS();
+let currentPath = ['root'];
+let selectedIds = new Set();
+let view = 'grid';
+let section = 'all';
+let subTab = 'main';
+let privateUnlocked = false;
+let ctxTargetId = null;
+let profilePic = localStorage.getItem(LS_PROFILE) || null;
+let currentBlobUrl = null;
+
+let prefs = loadPrefs();
+
+function loadPrefs() {
+  try {
+    const d = localStorage.getItem(LS_PREFS);
+    if (d) return JSON.parse(d);
+  } catch(e){}
+  return {theme:'dark',compact:false,showHidden:false,singleClick:false,confirmDelete:true,toasts:true,fontSize:'md'};
+}
+function savePrefs() { localStorage.setItem(LS_PREFS, JSON.stringify(prefs)); }
+
+function loadFS() {
+  try { const d=localStorage.getItem(LS_FS); if(d) return JSON.parse(d); } catch(e){}
+  return {
+    root:{id:'root',name:'Root',type:'folder',children:[],created:Date.now(),modified:Date.now()},
+    archive:{id:'archive',name:'Archive',type:'folder',children:[],created:Date.now(),modified:Date.now(),isSystem:true},
+    private:{id:'private',name:'Private',type:'folder',children:[],created:Date.now(),modified:Date.now(),isSystem:true}
+  };
+}
+function save() {
+  try { localStorage.setItem(LS_FS, JSON.stringify(fs)); } catch(e) { showToast('Storage full! Kuch files delete karein','error'); }
+}
+
+// ═══════════════════════════════════════════════
+// LOCK SCREEN
+// ═══════════════════════════════════════════════
+function tryUnlock() {
+  const v = document.getElementById('lock-pwd').value;
+  if (v === APP_PASS) {
+    document.getElementById('lock-screen').style.display='none';
+    document.getElementById('main-app').style.display='flex';
+    document.getElementById('app-body').style.display='flex';
+    applyAllPrefs();
+    updateProfilePic();
+    seedDemoData();
+    renderAll();
+  } else {
+    document.getElementById('lock-err').textContent='❌ Wrong password!';
+    document.getElementById('lock-pwd').value='';
+    setTimeout(()=>document.getElementById('lock-err').textContent='',2000);
+  }
+}
+document.getElementById('lock-pwd').addEventListener('keydown',e=>{if(e.key==='Enter')tryUnlock();});
+
+// ═══════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════
+function getNode(id){return fs[id];}
+function getCurrentFolder(){return fs[currentPath[currentPath.length-1]];}
+function generateId(){return 'n_'+Date.now()+'_'+Math.random().toString(36).slice(2,7);}
+function formatDate(ts){
+  if(!ts) return '—';
+  const d=new Date(ts);
+  return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})+' '+d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+}
+function formatSize(bytes){
+  if(!bytes) return '—';
+  if(bytes<1024) return bytes+' B';
+  if(bytes<1048576) return (bytes/1024).toFixed(1)+' KB';
+  return (bytes/1048576).toFixed(1)+' MB';
+}
+function getFileIcon(node){
+  if(node.type==='folder') return node.id==='archive'?'📦':node.id==='private'?'🔒':'📁';
+  const ext=(node.name||'').split('.').pop().toLowerCase();
+  const m={txt:'📄',md:'📝',js:'🟨',ts:'🔷',html:'🌐',css:'🎨',json:'🗂️',py:'🐍',
+    png:'🖼️',jpg:'🖼️',jpeg:'🖼️',gif:'🖼️',svg:'🎭',webp:'🖼️',
+    mp3:'🎵',wav:'🎵',ogg:'🎵',mp4:'🎬',mov:'🎬',webm:'🎬',avi:'🎬',
+    pdf:'📕',zip:'📦',rar:'📦','7z':'📦',tar:'📦',gz:'📦',
+    csv:'📊',xlsx:'📊',xls:'📊',docx:'📘',doc:'📘',pptx:'📙',ppt:'📙',
+    xml:'📋',sh:'⚙️',exe:'⚙️',apk:'📱',iso:'💿'};
+  return m[ext]||'📄';
+}
+function getFileType(node){
+  if(node.type==='folder') return 'Folder';
+  const ext=(node.name||'').split('.').pop().toLowerCase();
+  const t={txt:'Text',md:'Markdown',js:'JavaScript',ts:'TypeScript',html:'HTML',css:'CSS',
+    json:'JSON',py:'Python',png:'Image',jpg:'Image',jpeg:'Image',gif:'Image',svg:'SVG',webp:'Image',
+    mp3:'Audio',wav:'Audio',mp4:'Video',mov:'Video',webm:'Video',pdf:'PDF',
+    csv:'Spreadsheet',xlsx:'Excel',docx:'Word',pptx:'PowerPoint',zip:'Archive',rar:'Archive'};
+  return t[ext]||(ext.toUpperCase()||'File');
+}
+function getTypeGroup(node){
+  if(node.type==='folder') return 'folder';
+  const ext=(node.name||'').split('.').pop().toLowerCase();
+  if(['png','jpg','jpeg','gif','svg','webp'].includes(ext)) return 'image';
+  if(['mp3','wav','ogg'].includes(ext)) return 'audio';
+  if(['mp4','mov','webm','avi'].includes(ext)) return 'video';
+  if(['pdf','docx','doc','pptx','xlsx','csv'].includes(ext)) return 'document';
+  return 'text';
+}
+function isHtmlFile(node){
+  const ext=(node.name||'').split('.').pop().toLowerCase();
+  return ['html','htm'].includes(ext);
+}
+function escHtml(s){
+  if(!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function showToast(msg,type='info'){
+  if(!prefs.toasts) return;
+  const t=document.createElement('div');
+  t.className=`toast ${type}`;
+  t.innerHTML=(type==='success'?'✅':type==='error'?'❌':'ℹ️')+' '+msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.style.opacity='0',2200);
+  setTimeout(()=>t.remove(),2500);
+}
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+function setSection(s){
+  section=s; currentPath=['root']; selectedIds.clear(); privateUnlocked=false; subTab='main';
+  document.querySelectorAll('.sidebar-item').forEach(el=>el.classList.remove('active'));
+  const nav=document.getElementById('nav-'+s); if(nav) nav.classList.add('active');
+  document.getElementById('subtabs-bar').style.display=s==='all'?'flex':'none';
+  document.getElementById('private-lock-panel').style.display='none';
+  document.getElementById('file-content-area').style.display='flex';
+  renderAll();
+}
+function switchSubTab(tab){
+  subTab=tab; selectedIds.clear();
+  document.querySelectorAll('.subtab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  if(tab==='private'&&!privateUnlocked){
+    document.getElementById('private-lock-panel').style.display='flex';
+    document.getElementById('file-content-area').style.display='none';
+    document.getElementById('priv-pwd-input').value='';
+    document.getElementById('priv-err').textContent='';
+  } else {
+    document.getElementById('private-lock-panel').style.display='none';
+    document.getElementById('file-content-area').style.display='flex';
+  }
+  if(tab!=='private') currentPath=['root'];
+  else if(privateUnlocked) currentPath=['private'];
+  renderAll();
+}
+function tryPrivate(){
+  const v=document.getElementById('priv-pwd-input').value;
+  if(v===PRIVATE_PASS){
+    privateUnlocked=true; currentPath=['private'];
+    document.getElementById('private-lock-panel').style.display='none';
+    document.getElementById('file-content-area').style.display='flex';
+    renderAll();
+  } else {
+    document.getElementById('priv-err').textContent='❌ Wrong password!';
+    document.getElementById('priv-pwd-input').value='';
+    setTimeout(()=>document.getElementById('priv-err').textContent='',2000);
+  }
+}
+function navTo(id){
+  const idx=currentPath.indexOf(id);
+  if(idx>=0) currentPath=currentPath.slice(0,idx+1); else currentPath=[id];
+  selectedIds.clear(); renderAll();
+}
+function openFolder(id){ currentPath.push(id); selectedIds.clear(); renderAll(); }
+
+// ═══════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════
+function renderAll(){ renderBreadcrumb(); renderFiles(); updateSidebar(); }
+
+function renderBreadcrumb(){
+  const bc=document.getElementById('breadcrumb'); bc.innerHTML='';
+  currentPath.forEach((id,i)=>{
+    const node=fs[id];
+    const c=document.createElement('span'); c.className='crumb'+(i===currentPath.length-1?' active':'');
+    c.textContent=i===0&&id==='root'?'🏠 Home':i===0&&id==='private'?'🔒 Private':node?.name||id;
+    c.onclick=()=>navTo(id); bc.appendChild(c);
+    if(i<currentPath.length-1){const s=document.createElement('span');s.className='crumb-sep';s.textContent=' / ';bc.appendChild(s);}
+  });
+}
+
+function getDisplayItems(){
+  let rootId=currentPath[currentPath.length-1];
+  if(section==='folders'||section==='images'||section==='docs'){
+    const all=[];
+    function collect(id){
+      const n=fs[id]; if(!n) return;
+      if(n.id==='archive'||n.id==='private') return;
+      if(n.type==='folder'&&id!=='root'){if(section==='folders')all.push(n);}
+      else if(n.type!=='folder'){
+        const g=getTypeGroup(n);
+        if(section==='images'&&g==='image') all.push(n);
+        if(section==='docs'&&['document','text'].includes(g)) all.push(n);
+      }
+      if(n.children) n.children.forEach(collect);
+    }
+    collect('root'); return all;
+  }
+  if(subTab==='archive') rootId='archive';
+  else if(subTab==='private') rootId='private';
+  const folder=fs[rootId]||{children:[]};
+  return (folder.children||[]).map(id=>fs[id]).filter(Boolean);
+}
+
+function getSortedItems(){
+  let items=getDisplayItems();
+  const q=(document.getElementById('search-input')?.value||'').toLowerCase();
+  if(q) items=items.filter(n=>n.name.toLowerCase().includes(q));
+  if(!prefs.showHidden) items=items.filter(n=>!n.name.startsWith('.'));
+  const sort=document.getElementById('sort-select')?.value||'name-asc';
+  items.sort((a,b)=>{
+    if(a.type==='folder'&&b.type!=='folder') return -1;
+    if(a.type!=='folder'&&b.type==='folder') return 1;
+    if(sort==='name-asc') return a.name.localeCompare(b.name);
+    if(sort==='name-desc') return b.name.localeCompare(a.name);
+    if(sort==='date-desc') return b.modified-a.modified;
+    if(sort==='date-asc') return a.modified-b.modified;
+    if(sort==='type') return getFileType(a).localeCompare(getFileType(b));
+    return 0;
+  });
+  return items;
+}
+
+function renderFiles(){
+  const container=document.getElementById('files-container');
+  const items=getSortedItems();
+  document.getElementById('sel-info').textContent=selectedIds.size>0?`${selectedIds.size} selected`:`${items.length} item${items.length!==1?'s':''}`;
+  if(items.length===0){
+    container.innerHTML=`<div class="empty"><div class="big-icon">${subTab==='archive'?'📦':subTab==='private'?'🔒':'📂'}</div><p>Yahan kuch nahi hai</p><div class="hint">Upload ya New File se start karein</div></div>`;
+    return;
+  }
+  if(view==='grid') renderGrid(container,items);
+  else renderList(container,items);
+}
+
+function renderGrid(container,items){
+  container.innerHTML='';
+  const grid=document.createElement('div'); grid.className='files-grid';
+  items.forEach(node=>{
+    const el=document.createElement('div');
+    const cls=['file-item'];
+    if(node.type==='folder') cls.push('folder');
+    if(node.archived) cls.push('archived');
+    if(selectedIds.has(node.id)) cls.push('selected');
+    el.className=cls.join(' '); el.dataset.id=node.id;
+    el.innerHTML=`<div class="file-check">${selectedIds.has(node.id)?'✓':''}</div><span class="file-icon">${getFileIcon(node)}</span><div class="file-name">${escHtml(node.name)}</div><div class="file-meta">${formatDate(node.modified)}</div>`;
+    el.onclick=e=>handleClick(e,node.id);
+    el.ondblclick=e=>{e.preventDefault();handleDblClick(node.id);};
+    el.oncontextmenu=e=>showCtxMenu(e,node.id);
+    // DRAG
+    el.draggable=true;
+    el.addEventListener('dragstart',ev=>handleDragStart(ev,node.id));
+    el.addEventListener('dragend',ev=>handleDragEnd(ev));
+    el.addEventListener('dragover',ev=>handleDragOver(ev,node.id));
+    el.addEventListener('dragleave',ev=>handleDragLeave(ev));
+    el.addEventListener('drop',ev=>handleDrop(ev,node.id));
+    grid.appendChild(el);
+  });
+  container.appendChild(grid);
+}
+
+function renderList(container,items){
+  container.innerHTML='';
+  const wrap=document.createElement('div'); wrap.className='files-list';
+  const hdr=document.createElement('div'); hdr.className='list-header';
+  hdr.innerHTML=`<span></span><span onclick="setSortBy('name-asc')">Name ↕</span><span onclick="setSortBy('type')">Type</span><span onclick="setSortBy('date-desc')">Modified ↕</span><span>Size</span><span>Actions</span>`;
+  wrap.appendChild(hdr);
+  items.forEach(node=>{
+    const el=document.createElement('div');
+    const cls=['list-item'];
+    if(node.type==='folder') cls.push('folder');
+    if(selectedIds.has(node.id)) cls.push('selected');
+    el.className=cls.join(' '); el.dataset.id=node.id;
+    el.innerHTML=`<span class="list-icon">${getFileIcon(node)}</span><span class="list-name">${escHtml(node.name)}</span><span class="list-type">${getFileType(node)}</span><span class="list-date">${formatDate(node.modified)}</span><span class="list-size">${node.type==='folder'?(node.children||[]).length+' items':formatSize(node.size)}</span><span class="list-actions"><button class="list-action-btn" onclick="event.stopPropagation();openRenameModal('${node.id}')">✏</button><button class="list-action-btn" onclick="event.stopPropagation();downloadNode('${node.id}')">⬇</button>${isHtmlFile(node)?`<button class="list-action-btn" onclick="event.stopPropagation();openInBrowser('${node.id}')" title="Web me kholein" style="color:var(--accent)">🌐</button>`:''}
+    <button class="list-action-btn" onclick="event.stopPropagation();deleteNode('${node.id}')" style="color:var(--danger)">🗑</button></span>`;
+    el.onclick=e=>handleClick(e,node.id);
+    el.ondblclick=e=>{e.preventDefault();handleDblClick(node.id);};
+    el.oncontextmenu=e=>showCtxMenu(e,node.id);
+    el.draggable=true;
+    el.addEventListener('dragstart',ev=>handleDragStart(ev,node.id));
+    el.addEventListener('dragend',ev=>handleDragEnd(ev));
+    el.addEventListener('dragover',ev=>handleDragOver(ev,node.id));
+    el.addEventListener('dragleave',ev=>handleDragLeave(ev));
+    el.addEventListener('drop',ev=>handleDrop(ev,node.id));
+    wrap.appendChild(el);
+  });
+  container.appendChild(wrap);
+}
+
+function setSortBy(v){document.getElementById('sort-select').value=v;renderFiles();}
+function setView(v){
+  view=v;
+  document.getElementById('grid-btn').classList.toggle('active',v==='grid');
+  document.getElementById('list-btn').classList.toggle('active',v==='list');
+  renderFiles();
+}
+function updateSidebar(){
+  let files=0,folders=0,totalSize=0;
+  Object.values(fs).forEach(n=>{
+    if(['root','archive','private'].includes(n.id)) return;
+    if(n.type==='folder') folders++;
+    else{files++;totalSize+=n.size||0;}
+  });
+  document.getElementById('st-files').textContent=files+' files';
+  document.getElementById('st-folders').textContent=folders+' folders';
+  document.getElementById('st-size').textContent=formatSize(totalSize);
+  document.getElementById('st-bar').style.width=Math.min(100,files/100*100)+'%';
+  document.getElementById('badge-all').textContent=files+folders;
+}
+
+// ═══════════════════════════════════════════════
+// DRAG & DROP (Move files)
+// ═══════════════════════════════════════════════
+let dragId=null;
+const ghost=document.getElementById('drag-ghost');
+
+document.addEventListener('dragover',e=>{ ghost.style.left=e.clientX+14+'px'; ghost.style.top=e.clientY+6+'px'; });
+
+function handleDragStart(e,id){
+  dragId=id; const node=fs[id];
+  const count=selectedIds.has(id)&&selectedIds.size>1?selectedIds.size:1;
+  ghost.textContent=(node.type==='folder'?'📁':'📄')+' '+(count>1?count+' items':node.name);
+  ghost.style.display='block';
+  e.currentTarget.classList.add('dragging');
+  e.dataTransfer.effectAllowed='move';
+  e.dataTransfer.setDragImage(document.createElement('div'),0,0);
+}
+function handleDragEnd(e){
+  dragId=null; ghost.style.display='none';
+  document.querySelectorAll('.dragging,.drag-target').forEach(el=>{el.classList.remove('dragging','drag-target');});
+}
+function handleDragOver(e,targetId){
+  e.preventDefault(); if(!dragId||dragId===targetId) return;
+  const targetNode=fs[targetId];
+  if(targetNode&&targetNode.type==='folder'){
+    e.currentTarget.classList.add('drag-target');
+    e.dataTransfer.dropEffect='move';
+  }
+}
+function handleDragLeave(e){ e.currentTarget.classList.remove('drag-target'); }
+function handleDrop(e,targetId){
+  e.preventDefault(); e.currentTarget.classList.remove('drag-target');
+  if(!dragId||dragId===targetId) return;
+  const targetNode=fs[targetId];
+  if(!targetNode||targetNode.type!=='folder') return;
+  const toMove=selectedIds.has(dragId)&&selectedIds.size>1?[...selectedIds]:[dragId];
+  toMove.forEach(mid=>{
+    if(mid===targetId) return;
+    Object.values(fs).forEach(n=>{if(n.children)n.children=n.children.filter(c=>c!==mid);});
+    if(!targetNode.children.includes(mid)) targetNode.children.push(mid);
+  });
+  targetNode.modified=Date.now();
+  selectedIds.clear(); save(); renderAll();
+  showToast(`${toMove.length} item(s) move ho gaya!`,'success');
+}
+
+// ═══════════════════════════════════════════════
+// CLICK HANDLING
+// ═══════════════════════════════════════════════
+function handleClick(e,id){
+  e.stopPropagation();
+  if(prefs.singleClick&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey){handleDblClick(id);return;}
+  if(e.ctrlKey||e.metaKey){if(selectedIds.has(id))selectedIds.delete(id);else selectedIds.add(id);}
+  else if(e.shiftKey){selectedIds.add(id);}
+  else{selectedIds.clear();selectedIds.add(id);}
+  renderFiles();
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#files-container')&&!e.target.closest('#ctx-menu')){selectedIds.clear();renderFiles();}
+  if(!e.target.closest('#ctx-menu')) hideCtxMenu();
+});
+function handleDblClick(id){
+  const node=fs[id]; if(!node) return;
+  if(node.type==='folder') openFolder(id);
+  else if(isHtmlFile(node)) openInBrowser(id);
+  else openViewer(id);
+}
+
+// ═══════════════════════════════════════════════
+// CONTEXT MENU
+// ═══════════════════════════════════════════════
+function showCtxMenu(e,id){
+  e.preventDefault(); e.stopPropagation(); ctxTargetId=id;
+  const menu=document.getElementById('ctx-menu');
+  const node=id?fs[id]:null; let html='';
+  if(node){
+    if(node.type==='folder'){
+      html+=ctxI('📂','Kholein',`openFolder('${id}')`);
+    } else {
+      html+=ctxI('👁','Dekhein',`openViewer('${id}')`);
+      if(isHtmlFile(node)) html+=ctxI('🌐','Web Mein Kholein',`openInBrowser('${id}')`)
+      html+=ctxI('✏️','Edit Karein',`openEditModal('${id}')`);
+      html+=ctxI('⬇','Download',`downloadNode('${id}')`);
+    }
+    html+=ctxI('✏️',`Rename <span class="ctx-kbd">Alt+R</span>`,`openRenameModal('${id}')`);
+    if(subTab==='main'&&!node.isSystem) html+=ctxI('📦','Archive Mein Bhejein',`archiveNode('${id}')`);
+    if(subTab==='archive') html+=ctxI('📂','Wapas Layein',`unarchiveNode('${id}')`);
+    if(subTab==='main'&&!node.isSystem) html+=ctxI('🔒','Private Mein Bhejein',`moveToPrivate('${id}')`);
+    html+=`<div class="ctx-sep"></div>`;
+    html+=ctxI('🗑️',`Delete <span class="ctx-kbd">Alt+D</span>`,`deleteNode('${id}')`,true);
+  } else {
+    html+=ctxI('📁','New Folder','openNewFolderModal()');
+    html+=ctxI('📄','New File','openNewFileModal()');
+    html+=ctxI('⬆','Upload Files','openUploadModal()');
+    if(selectedIds.size>0){
+      html+=`<div class="ctx-sep"></div>`;
+      html+=ctxI('🗑️',`Delete (${selectedIds.size}) Selected <span class="ctx-kbd">Alt+D</span>`,'deleteSelected()',true);
+    }
+  }
+  menu.innerHTML=html; menu.style.display='block';
+  const x=Math.min(e.clientX,window.innerWidth-210);
+  const y=Math.min(e.clientY,window.innerHeight-menu.scrollHeight-10);
+  menu.style.left=x+'px'; menu.style.top=y+'px';
+}
+function ctxI(icon,label,action,danger=false){
+  return `<div class="ctx-item${danger?' danger':''}" onclick="${action};hideCtxMenu();">${icon} ${label}</div>`;
+}
+function hideCtxMenu(){document.getElementById('ctx-menu').style.display='none';}
+
+// ═══════════════════════════════════════════════
+// MODALS
+// ═══════════════════════════════════════════════
+function showModal(html){
+  const ov=document.getElementById('modal-overlay');
+  ov.style.display='flex'; ov.className='modal-overlay';
+  ov.innerHTML=`<div class="modal">${html}</div>`;
+  ov.onclick=e=>{if(e.target===ov)closeModal();};
+}
+function closeModal(){document.getElementById('modal-overlay').style.display='none';}
+
+function openNewFolderModal(){
+  showModal(`<h3>📁 New Folder Banayein</h3>
+    <div class="modal-group"><label>Folder ka naam</label>
+    <input type="text" id="m-input" placeholder="Jaise: My Projects" autofocus></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="createFolder()">Banayein ✓</button>
+    </div>`);
+  document.getElementById('m-input').addEventListener('keydown',e=>{if(e.key==='Enter')createFolder();});
+}
+function createFolder(){
+  const name=document.getElementById('m-input').value.trim(); if(!name) return;
+  const id=generateId();
+  fs[id]={id,name,type:'folder',children:[],created:Date.now(),modified:Date.now()};
+  getCurrentFolder().children.push(id);
+  getCurrentFolder().modified=Date.now();
+  save(); closeModal(); renderAll(); showToast('Folder bana diya!','success');
+}
+
+function openNewFileModal(){
+  showModal(`<h3>📄 New File Banayein</h3>
+    <div class="modal-group"><label>File ka naam (extension ke saath)</label>
+    <input type="text" id="m-fname" placeholder="Jaise: notes.txt, page.html" autofocus></div>
+    <div class="modal-group"><label>Content (optional)</label>
+    <textarea id="m-fcontent" rows="7" placeholder="File ka content likhen..."></textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="createTextFile()">Banayein ✓</button>
+    </div>`);
+  document.getElementById('m-fname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();document.getElementById('m-fcontent').focus();}});
+}
+function createTextFile(){
+  const name=document.getElementById('m-fname').value.trim(); if(!name) return;
+  const content=document.getElementById('m-fcontent').value;
+  const id=generateId();
+  fs[id]={id,name,type:'file',content,created:Date.now(),modified:Date.now(),size:new Blob([content]).size};
+  getCurrentFolder().children.push(id);
+  getCurrentFolder().modified=Date.now();
+  save(); closeModal(); renderAll(); showToast('File bana di!','success');
+}
+
+// ── UPLOAD MODAL ──
+let pendingUploads=[];
+function openUploadModal(){
+  pendingUploads=[];
+  showModal(`<h3>⬆ Files Upload Karein</h3>
+    <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-upload-input').click()" ondragover="event.preventDefault();this.classList.add('drag-over')" ondragleave="this.classList.remove('drag-over')" ondrop="handleFileDrop(event)">
+      <div class="uz-icon">📂</div>
+      <p>Click karein ya files yahan drag karein</p>
+      <div class="uz-sub">HTML, images, videos, docs — sab support hain</div>
+    </div>
+    <div class="upload-list" id="upload-list"></div>
+    <div class="modal-actions" style="margin-top:14px;">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn success" onclick="doUpload()">Upload Karein ⬆</button>
+    </div>`);
+  document.getElementById('file-upload-input').onchange=e=>addFilesToUpload(e.target.files);
+}
+function handleFileDrop(e){
+  e.preventDefault(); e.currentTarget.classList.remove('drag-over');
+  addFilesToUpload(e.dataTransfer.files);
+}
+function addFilesToUpload(files){
+  for(const f of files) pendingUploads.push(f);
+  renderUploadList();
+}
+function renderUploadList(){
+  const ul=document.getElementById('upload-list'); if(!ul) return;
+  ul.innerHTML=pendingUploads.map((f,i)=>
+    `<div class="upload-item"><span>${getFileIcon({type:'file',name:f.name})}</span><span class="ui-name">${escHtml(f.name)}</span><span class="ui-size">${formatSize(f.size)}</span><span class="ui-rm" onclick="pendingUploads.splice(${i},1);renderUploadList()">✕</span></div>`
+  ).join('');
+}
+function doUpload(){
+  if(pendingUploads.length===0){showToast('Koi file select nahi ki!','error');return;}
+  let done=0, total=pendingUploads.length;
+  pendingUploads.forEach(file=>{
+    const isText=file.type.startsWith('text/')||['json','md','js','ts','html','htm','css','py','sh','xml','csv','txt','svg'].some(e=>file.name.toLowerCase().endsWith('.'+e));
+    const reader=new FileReader();
+    reader.onload=ev=>{
+      const id=generateId();
+      const content=ev.target.result;
+      fs[id]={id,name:file.name,type:'file',content,created:Date.now(),modified:Date.now(),size:file.size,mimeType:file.type||'application/octet-stream'};
+      getCurrentFolder().children.push(id);
+      getCurrentFolder().modified=Date.now();
+      done++;
+      if(done===total){save();closeModal();renderAll();showToast(`${done} file(s) upload ho gayi! ✅`,'success');}
+    };
+    reader.onerror=()=>{
+      done++;
+      showToast(`${file.name} upload nahi hua!`,'error');
+      if(done===total){save();closeModal();renderAll();}
+    };
+    if(isText) reader.readAsText(file);
+    else reader.readAsDataURL(file);
+  });
+}
+
+// ── DOWNLOAD ──
+function downloadNode(id){
+  const node=fs[id]; if(!node||node.type==='folder') return;
+  const content=node.content||'';
+  const a=document.createElement('a');
+  if(content.startsWith('data:')){
+    a.href=content;
+  } else {
+    // Convert text to base64 data URI
+    const mime=node.mimeType||'text/plain';
+    const b64=btoa(unescape(encodeURIComponent(content)));
+    a.href='data:'+mime+';base64,'+b64;
+  }
+  a.download=node.name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  showToast('Download shuru!','success');
+}
+
+// ── RENAME ──
+function openRenameModal(id){
+  const node=fs[id];
+  showModal(`<h3>✏️ Rename Karein</h3>
+    <div class="modal-group"><label>Naya naam</label>
+    <input type="text" id="m-input" value="${escHtml(node.name)}" autofocus></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="renameNode('${id}')">Save ✓</button>
+    </div>`);
+  const inp=document.getElementById('m-input'); inp.select();
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')renameNode(id);});
+}
+function renameNode(id){
+  const name=document.getElementById('m-input').value.trim(); if(!name) return;
+  fs[id].name=name; fs[id].modified=Date.now();
+  save(); closeModal(); renderAll(); showToast('Rename ho gaya!','success');
+}
+
+// ── EDIT ──
+function openEditModal(id){
+  const node=fs[id];
+  showModal(`<h3>✏️ File Edit Karein</h3>
+    <div class="modal-group"><label>${escHtml(node.name)}</label>
+    <textarea id="m-econtent" rows="12" style="min-height:220px;font-size:12px;">${escHtml(node.content||'')}</textarea></div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="saveEdit('${id}')">Save ✓ (Ctrl+S)</button>
+    </div>`);
+}
+function saveEdit(id){
+  const c=document.getElementById('m-econtent').value;
+  fs[id].content=c; fs[id].modified=Date.now(); fs[id].size=new Blob([c]).size;
+  save(); closeModal(); renderAll(); showToast('Save ho gaya!','success');
+}
+
+// ── HTML OPEN IN BROWSER (Web View) ──
+function openInBrowser(id){
+  const node=fs[id]; if(!node) return;
+  const content=node.content||'';
+  const newWin=window.open('','_blank');
+  if(!newWin){ showToast('Pop-up block hai! Browser mein allow karein.','error'); return; }
+  newWin.document.open();
+  newWin.document.write(content);
+  newWin.document.close();
+  newWin.document.title=node.name;
+  showToast('Naye tab mein khul gaya! 🌐','success');
+}
+
+// ── ARCHIVE ──
+function archiveNode(id){
+  Object.values(fs).forEach(n=>{if(n.children)n.children=n.children.filter(c=>c!==id);});
+  if(!fs['archive'].children.includes(id)) fs['archive'].children.push(id);
+  fs['archive'].modified=Date.now();
+  save(); renderAll(); showToast('Archive mein bhej diya!','info');
+}
+function unarchiveNode(id){
+  fs['archive'].children=fs['archive'].children.filter(c=>c!==id);
+  fs['root'].children.push(id);
+  fs['root'].modified=Date.now();
+  save(); renderAll(); showToast('Wapas la diya!','success');
+}
+function moveToPrivate(id){
+  Object.values(fs).forEach(n=>{if(n.children)n.children=n.children.filter(c=>c!==id);});
+  if(!fs['private'].children.includes(id)) fs['private'].children.push(id);
+  fs['private'].modified=Date.now();
+  save(); renderAll(); showToast('Private folder mein bhej diya!','info');
+}
+
+// ── DELETE ──
+function deleteNode(id){
+  if(['root','archive','private'].includes(id)) return;
+  if(prefs.confirmDelete&&!confirm('Kya aap sure hain delete karna chahte hain?')) return;
+  function deepDelete(nid){const n=fs[nid];if(n&&n.children)n.children.forEach(deepDelete);delete fs[nid];}
+  Object.values(fs).forEach(n=>{if(n.children)n.children=n.children.filter(c=>c!==id);});
+  deepDelete(id); selectedIds.delete(id);
+  save(); renderAll(); showToast('Delete ho gaya!','info');
+}
+function deleteSelected(){
+  if(selectedIds.size===0) return;
+  if(prefs.confirmDelete&&!confirm(`${selectedIds.size} item(s) delete karein?`)) return;
+  const ids=[...selectedIds]; ids.forEach(id=>{
+    if(['root','archive','private'].includes(id)) return;
+    function deepDelete(nid){const n=fs[nid];if(n&&n.children)n.children.forEach(deepDelete);delete fs[nid];}
+    Object.values(fs).forEach(n=>{if(n.children)n.children=n.children.filter(c=>c!==id);});
+    deepDelete(id);
+  });
+  selectedIds.clear(); save(); renderAll(); showToast('Delete ho gaya!','info');
+}
+
+// ── VIEWER ──
+function openViewer(id){
+  const node=fs[id]; if(!node) return;
+  const ext=(node.name||'').split('.').pop().toLowerCase();
+  const isImg=['png','jpg','jpeg','gif','svg','webp'].includes(ext);
+  const isAudio=['mp3','wav','ogg'].includes(ext);
+  const isVideo=['mp4','mov','webm','avi'].includes(ext);
+  const content=node.content||'';
+  let body='';
+  if(isImg&&content.startsWith('data:')) body=`<div class="img-wrap"><img src="${content}" alt="${escHtml(node.name)}"></div>`;
+  else if(isAudio&&content.startsWith('data:')) body=`<audio controls src="${content}" style="width:100%;margin:20px 0;"></audio>`;
+  else if(isVideo&&content.startsWith('data:')) body=`<video controls src="${content}" style="max-width:100%;width:100%;"></video>`;
+  else body=`<pre>${escHtml(content||'(File khali hai)')}</pre>`;
+  const ov=document.getElementById('viewer-overlay');
+  ov.style.display='flex'; ov.className='viewer-overlay';
+  ov.innerHTML=`<div class="viewer" id="viewer-box">
+    <div class="viewer-header" id="viewer-drag-handle">
+      <span style="font-size:20px">${getFileIcon(node)}</span>
+      <span class="viewer-title">${escHtml(node.name)}</span>
+      ${!isImg&&!isAudio&&!isVideo?`<button class="btn ghost" onclick="openEditModal('${id}');closeViewer();" style="padding:4px 10px;font-size:11px;">✏️ Edit</button>`:''}
+      ${isHtmlFile(node)?`<button class="btn ghost" onclick="openInBrowser('${id}');closeViewer();" style="padding:4px 10px;font-size:11px;">🌐 Web View</button>`:''}
+      <button class="btn ghost" onclick="downloadNode('${id}')" style="padding:4px 10px;font-size:11px;">⬇ Download</button>
+      <button class="btn ghost" onclick="closeViewer()" style="padding:4px 10px;font-size:11px;">✕</button>
+    </div>
+    <div class="viewer-body">${body}</div>
+    <div class="viewer-footer">
+      <span>${getFileType(node)}</span>
+      <span>Modified: ${formatDate(node.modified)}</span>
+      <span>${formatSize(node.size)}</span>
+    </div>
+  </div>`;
+  ov.onclick=e=>{if(e.target===ov)closeViewer();};
+  // Make viewer draggable
+  makeDraggable(document.getElementById('viewer-box'), document.getElementById('viewer-drag-handle'));
+}
+function closeViewer(){document.getElementById('viewer-overlay').style.display='none';}
+
+// ── MAKE ELEMENT DRAGGABLE (Move around) ──
+function makeDraggable(el,handle){
+  let mx,my,startX,startY,startL,startT;
+  el.style.position='relative';
+  handle.addEventListener('mousedown',function(e){
+    if(e.target.closest('.btn')) return;
+    e.preventDefault();
+    const rect=el.getBoundingClientRect();
+    startX=e.clientX; startY=e.clientY;
+    startL=rect.left; startT=rect.top;
+    el.style.position='fixed';
+    el.style.left=startL+'px'; el.style.top=startT+'px';
+    el.style.transform='none';
+    el.style.margin='0';
+    function onMove(e){
+      const dx=e.clientX-startX; const dy=e.clientY-startY;
+      const newL=Math.max(0,Math.min(window.innerWidth-el.offsetWidth,startL+dx));
+      const newT=Math.max(0,Math.min(window.innerHeight-el.offsetHeight,startT+dy));
+      el.style.left=newL+'px'; el.style.top=newT+'px';
+    }
+    function onUp(){
+      document.removeEventListener('mousemove',onMove);
+      document.removeEventListener('mouseup',onUp);
+    }
+    document.addEventListener('mousemove',onMove);
+    document.addEventListener('mouseup',onUp);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// SETTINGS
+// ═══════════════════════════════════════════════
+const THEMES=[
+  {id:'dark',label:'Dark',colors:['#080b14','#4f9eff','#a78bfa']},
+  {id:'light',label:'Light',colors:['#f0f4ff','#2563eb','#7c3aed']},
+  {id:'midnight',label:'Midnight',colors:['#000308','#00d4ff','#bf00ff']},
+  {id:'solarized',label:'Solarized',colors:['#002b36','#268bd2','#d33682']},
+  {id:'mocha',label:'Mocha',colors:['#1e1e2e','#89b4fa','#cba6f7']},
+];
+
+function openSettings(){
+  // Build theme grid
+  const themeGrid=document.getElementById('theme-grid');
+  themeGrid.innerHTML=THEMES.map(t=>`
+    <div class="theme-btn${prefs.theme===t.id?' active':''}" onclick="applyTheme('${t.id}')" title="${t.label} Theme">
+      <div class="theme-swatch" style="background:linear-gradient(90deg,${t.colors[1]} 0%,${t.colors[2]} 100%);border:1px solid rgba(255,255,255,.1);"></div>
+      ${t.label}
+    </div>
+  `).join('');
+  // Sync toggles
+  document.getElementById('compact-toggle').checked=prefs.compact||false;
+  document.getElementById('hidden-toggle').checked=prefs.showHidden||false;
+  document.getElementById('singleclick-toggle').checked=prefs.singleClick||false;
+  document.getElementById('confirm-del-toggle').checked=prefs.confirmDelete!==false;
+  document.getElementById('toast-toggle').checked=prefs.toasts!==false;
+  document.getElementById('font-size-sel').value=prefs.fontSize||'md';
+  document.getElementById('settings-overlay').style.display='flex';
+}
+function closeSettings(e){
+  if(!e||e.target===document.getElementById('settings-overlay'))
+    document.getElementById('settings-overlay').style.display='none';
+}
+document.getElementById('settings-overlay').addEventListener('click',function(e){
+  if(e.target===this) document.getElementById('settings-overlay').style.display='none';
+});
+
+function applyTheme(t){
+  prefs.theme=t;
+  document.body.dataset.theme=t;
+  savePrefs();
+  // Refresh grid
+  document.querySelectorAll('.theme-btn').forEach(el=>{
+    el.classList.toggle('active',el.getAttribute('onclick').includes(`'${t}'`));
+  });
+  showToast(`Theme: ${THEMES.find(x=>x.id===t)?.label} ✓`,'success');
+}
+function applyFontSize(v){
+  prefs.fontSize=v;
+  document.body.classList.remove('font-sm','font-md','font-lg');
+  document.body.classList.add('font-'+v);
+  savePrefs();
+}
+function applyCompact(v){
+  prefs.compact=v;
+  document.body.classList.toggle('compact',v);
+  savePrefs();
+}
+function applyAllPrefs(){
+  document.body.dataset.theme=prefs.theme||'dark';
+  applyFontSize(prefs.fontSize||'md');
+  if(prefs.compact) document.body.classList.add('compact');
+}
+function changeAppPass(){
+  const p1=document.getElementById('new-app-pwd').value;
+  const p2=document.getElementById('new-app-pwd2').value;
+  if(!p1){showToast('Password khali nahi ho sakta!','error');return;}
+  if(p1!==p2){showToast('Passwords match nahi karte!','error');return;}
+  APP_PASS=p1; localStorage.setItem('mcs_app_pass',APP_PASS);
+  document.getElementById('new-app-pwd').value='';
+  document.getElementById('new-app-pwd2').value='';
+  showToast('App password change ho gaya!','success');
+}
+function changePrivPass(){
+  const p1=document.getElementById('new-priv-pwd').value;
+  const p2=document.getElementById('new-priv-pwd2').value;
+  if(!p1){showToast('Password khali nahi ho sakta!','error');return;}
+  if(p1!==p2){showToast('Passwords match nahi karte!','error');return;}
+  PRIVATE_PASS=p1; localStorage.setItem('mcs_priv_pass',PRIVATE_PASS);
+  document.getElementById('new-priv-pwd').value='';
+  document.getElementById('new-priv-pwd2').value='';
+  showToast('Private password change ho gaya!','success');
+}
+function confirmClearAll(){
+  if(confirm('⚠️ Saara data delete ho jayega! Kya aap bilkul sure hain?')){
+    if(confirm('Last chance! Pehle backup lein. Continue?')){
+      localStorage.removeItem(LS_FS); localStorage.removeItem(LS_PROFILE);
+      location.reload();
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════
+// PROFILE
+// ═══════════════════════════════════════════════
+function updateProfilePic(){
+  const btn=document.getElementById('profile-btn');
+  if(profilePic) btn.innerHTML=`<img src="${profilePic}" alt="Profile">`;
+  else btn.innerHTML='👤';
+}
+function openProfileModal(){
+  const hasImg=!!profilePic;
+  showModal(`<h3>👤 Profile Picture</h3>
+    <div class="profile-pic-area">
+      <div class="profile-preview" id="pp-preview">${hasImg?`<img src="${profilePic}" alt="Profile">`:'👤'}</div>
+      <button class="btn primary" onclick="document.getElementById('profile-upload-input').click()">📷 Photo Upload Karein</button>
+      ${hasImg?`<button class="btn danger" onclick="removeProfilePic()">🗑 Remove</button>`:''}
+    </div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Close</button></div>`);
+}
+function handleProfileUpload(e){
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    profilePic=ev.target.result;
+    localStorage.setItem(LS_PROFILE,profilePic);
+    updateProfilePic();
+    const pp=document.getElementById('pp-preview');
+    if(pp) pp.innerHTML=`<img src="${profilePic}" alt="Profile">`;
+    showToast('Profile picture set!','success');
+  };
+  reader.readAsDataURL(file);
+}
+function removeProfilePic(){
+  profilePic=null; localStorage.removeItem(LS_PROFILE);
+  updateProfilePic(); closeModal(); showToast('Profile picture remove ho gayi','info');
+}
+
+// ═══════════════════════════════════════════════
+// BACKUP
+// ═══════════════════════════════════════════════
+function showBackupMenu(){
+  showModal(`<h3>💾 Backup & Restore</h3>
+    <p style="font-size:13px;color:var(--text-dim);margin-bottom:20px;">Apna saara data backup karein ya restore karein</p>
+    <div style="display:flex;flex-direction:column;gap:10px;">
+      <button class="btn success" onclick="exportBackup()" style="justify-content:center;padding:12px;">⬇ Backup Download Karein (.json)</button>
+      <div style="position:relative;">
+        <button class="btn" onclick="document.getElementById('restore-input').click()" style="width:100%;justify-content:center;padding:12px;">⬆ Backup Restore Karein</button>
+        <input type="file" id="restore-input" accept=".json" style="display:none;" onchange="importBackup(event)">
+      </div>
+    </div>
+    <div class="modal-group" style="margin-top:16px;">
+      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:11px;font-family:'IBM Plex Mono',monospace;color:var(--text-dim);">
+        ⚠️ Restore karne se current data replace ho jayega.<br>Pehle backup zaroor lein!
+      </div>
+    </div>
+    <div class="modal-actions"><button class="btn" onclick="closeModal()">Close</button></div>`);
+}
+function exportBackup(){
+  const data={fs,profile:profilePic,prefs,exportedAt:new Date().toISOString(),version:'2.0'};
+  const jsonStr=JSON.stringify(data,null,2);
+  const b64=btoa(unescape(encodeURIComponent(jsonStr)));
+  const dataUri='data:application/json;base64,'+b64;
+  const a=document.createElement('a'); a.href=dataUri;
+  a.download=`MyClaude_Backup_${new Date().toLocaleDateString('en-IN').replace(/\//g,'-')}.json`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  showToast('Backup download ho raha hai!','success');
+}
+function importBackup(e){
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      if(data.fs){
+        if(!confirm('Kya aap sure hain? Current data replace ho jayega!')) return;
+        fs=data.fs; save();
+        if(data.profile){profilePic=data.profile;localStorage.setItem(LS_PROFILE,profilePic);updateProfilePic();}
+        if(data.prefs){prefs={...prefs,...data.prefs};savePrefs();applyAllPrefs();}
+        closeModal(); renderAll(); showToast('Backup restore ho gaya! ✅','success');
+      } else { showToast('Invalid backup file! fs data nahi mila.','error'); }
+    } catch(err){ showToast('File parse nahi hua: '+err.message,'error'); }
+  };
+  reader.onerror=()=>showToast('File read nahi hua!','error');
+  reader.readAsText(file);
+  // Reset input so same file can be re-selected
+  e.target.value='';
+}
+
+// ═══════════════════════════════════════════════
+// SHORTCUTS HELP
+// ═══════════════════════════════════════════════
+function showShortcuts(){
+  showModal(`<h3>⌨ Keyboard Shortcuts</h3>
+    <div class="shortcuts-grid">
+      <div class="sc-row"><span>Search Focus</span><span class="sc-key">Ctrl + F</span></div>
+      <div class="sc-row"><span>New File</span><span class="sc-key">Alt + F</span></div>
+      <div class="sc-row"><span>Upload File</span><span class="sc-key">Alt + N</span></div>
+      <div class="sc-row"><span>New Folder</span><span class="sc-key">Ctrl+Shift+N</span></div>
+      <div class="sc-row"><span>Rename Selected</span><span class="sc-key">Alt + R</span></div>
+      <div class="sc-row"><span>Delete Selected</span><span class="sc-key">Alt + D / Del</span></div>
+      <div class="sc-row"><span>Select All</span><span class="sc-key">Ctrl + A</span></div>
+      <div class="sc-row"><span>Deselect / Close</span><span class="sc-key">Escape</span></div>
+      <div class="sc-row"><span>Open / Enter Folder</span><span class="sc-key">Enter</span></div>
+      <div class="sc-row"><span>Go Back (Parent)</span><span class="sc-key">Backspace</span></div>
+      <div class="sc-row"><span>Grid View</span><span class="sc-key">Alt + G</span></div>
+      <div class="sc-row"><span>List View</span><span class="sc-key">Alt + L</span></div>
+      <div class="sc-row"><span>Settings</span><span class="sc-key">Alt + S</span></div>
+      <div class="sc-row"><span>Backup</span><span class="sc-key">Alt + B</span></div>
+      <div class="sc-row"><span>Shortcuts Help</span><span class="sc-key">Alt + K</span></div>
+      <div class="sc-row"><span>Profile</span><span class="sc-key">Alt + P</span></div>
+      <div class="sc-row"><span>Multi Select</span><span class="sc-key">Ctrl + Click</span></div>
+      <div class="sc-row"><span>Move Files</span><span class="sc-key">Drag to Folder</span></div>
+    </div>
+    <div class="modal-actions" style="margin-top:20px;"><button class="btn primary" onclick="closeModal()">Got it ✓</button></div>`);
+}
+
+// ═══════════════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════════
+document.addEventListener('keydown',e=>{
+  const inInput=e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA';
+  // Global shortcuts (work even in inputs)
+  if((e.ctrlKey||e.metaKey)&&e.key==='f'){e.preventDefault();const si=document.getElementById('search-input');if(si){si.focus();si.select();}}
+  if(e.altKey){
+    switch(e.key.toLowerCase()){
+      case 'n': e.preventDefault(); openUploadModal(); break;
+      case 'f': e.preventDefault(); openNewFileModal(); break;
+      case 's': e.preventDefault(); openSettings(); break;
+      case 'b': e.preventDefault(); showBackupMenu(); break;
+      case 'k': e.preventDefault(); showShortcuts(); break;
+      case 'p': e.preventDefault(); openProfileModal(); break;
+      case 'g': e.preventDefault(); setView('grid'); break;
+      case 'l': e.preventDefault(); setView('list'); break;
+      case 'r': e.preventDefault(); if(selectedIds.size===1) openRenameModal([...selectedIds][0]); break;
+      case 'd': e.preventDefault(); if(selectedIds.size>0) deleteSelected(); break;
+    }
+  }
+  if(inInput) return;
+  if((e.ctrlKey||e.metaKey)&&e.key==='a'){e.preventDefault();getSortedItems().forEach(n=>selectedIds.add(n.id));renderFiles();}
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key==='N'){e.preventDefault();openNewFolderModal();}
+  if(e.key==='Escape'){selectedIds.clear();renderFiles();closeModal();closeViewer();hideCtxMenu();document.getElementById('settings-overlay').style.display='none';document.getElementById('html-viewer-overlay').style.display='none';}
+  if(e.key==='Enter'&&selectedIds.size===1){const id=[...selectedIds][0];handleDblClick(id);}
+  if(e.key==='Delete'&&selectedIds.size>0){deleteSelected();}
+  if(e.key==='Backspace'&&currentPath.length>1){currentPath.pop();selectedIds.clear();renderAll();}
+});
+
+// ═══════════════════════════════════════════════
+// SEED DEMO
+// ═══════════════════════════════════════════════
+function seedDemoData(){
+  if(Object.keys(fs).length>3) return;
+  const fids=['f1','f2','f3'];
+  const fnames=['Work Projects','Personal Notes','Media Files'];
+  fids.forEach((id,i)=>{
+    if(!fs[id]){
+      fs[id]={id,name:fnames[i],type:'folder',children:[],created:Date.now()-i*100000,modified:Date.now()-i*50000};
+      fs['root'].children.push(id);
+    }
+  });
+  const files=[
+    {name:'readme.md',content:'# MyClaude Storage v2.0\n\nFeatures:\n- 🎨 Multiple themes (Dark, Light, Midnight, Solarized, Mocha)\n- 🌐 HTML files web mein kholen\n- 🖱️ Drag & Drop se files move karein\n- ⌨ 18+ keyboard shortcuts\n- ⚙️ Settings panel\n- 🔒 Password change karein\n- 💾 Backup & Restore',parent:'root'},
+    {name:'demo.html',content:'<!DOCTYPE html>\n<html>\n<head><title>Demo Page</title><style>body{font-family:sans-serif;background:linear-gradient(135deg,#667eea,#764ba2);min-height:100vh;display:flex;align-items:center;justify-content:center;color:white;margin:0;} .card{background:rgba(255,255,255,.2);padding:40px;border-radius:20px;text-align:center;backdrop-filter:blur(10px);} h1{font-size:2.5rem;margin-bottom:10px;} p{opacity:.8;}</style></head>\n<body><div class="card"><h1>🎉 Hello Web!</h1><p>Yeh HTML file web mein khuli hai.</p><p>MyClaude Storage v2.0</p></div></body>\n</html>',parent:'root'},
+    {name:'todo.txt',content:'Kaam karne wali cheezein:\n[ ] Project finish karna\n[ ] Report likhna\n[ ] Meeting notes update karna',parent:'f2'},
+    {name:'ideas.txt',content:'Nayi ideas:\n1. New app banana\n2. Blog likhna\n3. Skill seekhna\n4. YouTube channel shuru karna',parent:'f1'},
+  ];
+  files.forEach(f=>{
+    const id=generateId();
+    fs[id]={id,name:f.name,type:'file',content:f.content,created:Date.now()-Math.random()*500000,modified:Date.now()-Math.random()*100000,size:new Blob([f.content]).size};
+    if(fs[f.parent]) fs[f.parent].children.push(id);
+  });
+  save();
+}
+
+// ── INIT ──
+document.getElementById('subtabs-bar').style.display='none';
+</script>
+</body>
+</html>
